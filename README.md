@@ -11,6 +11,9 @@ upgrade test, and [notes on everything we ran into](docs/findings.md).
 
 **Once nixpkgs has a newer version than this repository, go back to nixpkgs.** This is a bridge, not a fork.
 
+**AI disclosure:** the changes, tests and notes in this repository were written with an AI assistant (Claude Opus 5.6). The tests
+listed under [What has been tested](#what-has-been-tested) were actually run.
+
 ## Use it
 
 With flakes:
