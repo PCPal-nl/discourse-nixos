@@ -31,6 +31,7 @@
       });
       checks = forAll (pkgs: {
         upgrade = import ./tests/upgrade.nix { inherit nixpkgs pkgs; };
+        system = import ./tests/system.nix { inherit nixpkgs pkgs; };
       });
     };
 }

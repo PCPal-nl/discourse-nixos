@@ -103,6 +103,19 @@ The other patches from nixpkgs still apply.
 * `pnpm` 12.9 from nixpkgs works, although `package.json` asks for 12.29.
 * 2026.12 has 52 core migrations that 2026.10.4 does not have. They only go forward.
 
+## 9. The module works, but the system does not build
+
+Our upgrade test passed and the real server still refused to build:
+
+> RedirectsError: Keys of the redirects mapping must correspond to some identifier in the source.
+
+The NixOS manual has a chapter about Discourse, which comes in through `meta.doc` of the module. We had left that line out of our
+copy. The manual keeps a list of all its headings (`redirects.json`), notices that the chapter is missing and stops, and with it
+the whole system. VM tests do not build the manual, so they do not catch this. The module now points to the chapter in nixpkgs,
+and `tests/system.nix` builds a complete system.
+
+This goes for every module you replace through `disabledModules`: keep its `meta.doc`.
+
 ## Making the next update
 
 1. In `pkgs/discourse/default.nix`: set `version`, and the source hash.
@@ -125,7 +138,7 @@ The other patches from nixpkgs still apply.
    `tokenizers`, and both `dart-…-hash` values if `sass-embedded` changed.
 4. Compare `config/global_settings.yml` with the previous release, for settings that came or went.
 5. Check whether the patches still apply. If one fails, look at why before you delete it.
-6. Run `nix-build tests/upgrade.nix`.
+6. Run `nix-build tests/system.nix` and `nix-build tests/upgrade.nix`.
 
 ## Release calendar
 

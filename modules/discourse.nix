@@ -1218,5 +1218,7 @@ in
     ];
   };
 
+  # The NixOS manual lists the identifiers in this chapter (redirects.json); without it the manual does not build.
+  meta.doc = pkgs.path + "/nixos/modules/services/web-apps/discourse.md";
   meta.maintainers = [ lib.maintainers.talyz ];
 }
