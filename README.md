@@ -68,6 +68,8 @@ NixOS switching back to the previous generation on its own is not enough once th
 | Upgrade 2026.10.3 (nixpkgs) → 2026.12.0, PostgreSQL 15 | VM test passed (`tests/upgrade.nix`); the switch took about 85 seconds on an empty forum |
 | Upgrade 2026.10.4 → 2026.12.0, PostgreSQL 18, one extra plugin | VM test passed; the switch took about 80 seconds on an empty forum |
 | Posts, password login check, settings, uploads and thumbnails (PNG, WebP, GIF), Markdown, backup, restart | part of the tests above |
+| Topic list and a topic page in headless Chromium, on the PostgreSQL 18 setup | rendered, no errors in the console |
+| Custom themes and theme components | not tested; check them after upgrading |
 | `aarch64-linux` | not tested |
 | The optional plugins in `pkgs/discourse/plugins` | not tested with 2026.12 |
 | Incoming mail (`mail.incoming`) | not tested |
