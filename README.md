@@ -1,0 +1,89 @@
+# Discourse 2026.12 on NixOS
+
+A Discourse package and NixOS module for people who do not want to wait for nixpkgs.
+
+When this was made (23 December 2026) nixpkgs, on every branch, shipped Discourse 2026.10.3. The 2026.10 series reached its
+end of life on 22 December 2026, so it no longer gets security fixes. Newer versions need more than a new version number:
+since 2026.11 Discourse refuses to start with the `discourse.conf` that the NixOS module writes, and it requires Ruby 4.0.
+
+This repository contains the package and module from nixpkgs (`release-26.11`) with the changes that 2026.12 needs, an
+upgrade test, and [notes on everything we ran into](docs/findings.md).
+
+**Once nixpkgs has a newer version than this repository, go back to nixpkgs.** This is a bridge, not a fork.
+
+## Use it
+
+With flakes:
+
+```nix
+{
+  inputs.discourse-nixos.url = "github:OWNER/discourse-nixos";
+
+  outputs = { nixpkgs, discourse-nixos, ... }: {
+    nixosConfigurations.forum = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      modules = [
+        discourse-nixos.nixosModules.default
+        ./configuration.nix
+      ];
+    };
+  };
+}
+```
+
+Without flakes, put a copy of this repository next to your configuration:
+
+```nix
+{ imports = [ ./discourse-nixos/modules ]; }
+```
+
+Both replace the module from nixpkgs and set `pkgs.discourse` to this package. Your existing `services.discourse` options
+keep working, with these differences:
+
+| Option | Difference |
+| --- | --- |
+| `backendSettings` | Become `DISCOURSE_*` environment variables. `{ _secret = "/path"; }` reads a value from a file at start. |
+| `backendSettings.db_timeout`, `enable_js_error_reporting`, `preload_link_header` | Gone upstream. Remove them if you set them. |
+| `discourse-cli` | New command for `script/discourse`: `sudo -u discourse discourse-cli backup`. |
+
+Do you patch `/run/discourse/config/discourse.conf` yourself, for example in `preStart`? That has to go: Discourse will not
+start while the file exists. Use `_secret` instead.
+
+## Before you upgrade
+
+Database migrations only go forward. Going back means restoring a database dump **and** switching to the old generation.
+
+```console
+# umask 077
+# sudo -u postgres pg_dump -Fc discourse > /root/discourse-before-2026.12.dump
+```
+
+To go back: `systemctl stop discourse`, recreate the database, `pg_restore` the dump, then switch to the old generation.
+NixOS switching back to the previous generation on its own is not enough once the migrations have run.
+
+## What has been tested
+
+| | |
+| --- | --- |
+| Upgrade 2026.10.3 (nixpkgs) → 2026.12.0, PostgreSQL 15 | VM test passed (`tests/upgrade.nix`); the switch took about 85 seconds on an empty forum |
+| Upgrade 2026.10.4 → 2026.12.0, PostgreSQL 18, one extra plugin | VM test passed; the switch took about 80 seconds on an empty forum |
+| Posts, password login check, settings, uploads and thumbnails (PNG, WebP, GIF), Markdown, backup, restart | part of the tests above |
+| `aarch64-linux` | not tested |
+| The optional plugins in `pkgs/discourse/plugins` | not tested with 2026.12 |
+| Incoming mail (`mail.incoming`) | not tested |
+
+Run the upgrade test yourself (needs KVM and 4 GiB of memory):
+
+```console
+$ nix-build tests/upgrade.nix
+```
+
+## Updating to a newer release
+
+See ["Making the next update"](docs/findings.md#making-the-next-update).
+
+## License
+
+The Nix code comes from [nixpkgs](https://github.com/NixOS/nixpkgs) and is available under the [MIT license](LICENSE), and so
+are our changes. The `.patch` files change Discourse, which is licensed under the GPL, version 2 or later. This project is not
+affiliated with NixOS or with Civilized Discourse Construction Kit.
