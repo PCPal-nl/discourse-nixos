@@ -17,7 +17,7 @@ With flakes:
 
 ```nix
 {
-  inputs.discourse-nixos.url = "github:OWNER/discourse-nixos";
+  inputs.discourse-nixos.url = "github:PCPal-nl/discourse-nixos";
 
   outputs = { nixpkgs, discourse-nixos, ... }: {
     nixosConfigurations.forum = nixpkgs.lib.nixosSystem {
