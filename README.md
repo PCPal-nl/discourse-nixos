@@ -75,7 +75,7 @@ NixOS switching back to the previous generation on its own is not enough once th
 | Complete system, including the NixOS manual | builds (`tests/system.nix`) |
 | Posts, password login check, settings, uploads and thumbnails (PNG, WebP, GIF), Markdown, backup, restart | part of the tests above |
 | Topic list and a topic page in headless Chromium, on the PostgreSQL 18 setup | rendered, no errors in the console |
-| Custom themes and theme components | not tested; check them after upgrading |
+| Custom themes and theme components | five popular ones (Air, Modern Category + Group Boxes, Clickable Topic, Category Banners, Google Fonts) still worked after 2026.10.4 → 2026.12.0 in headless Chromium, not logged in; others not tested |
 | `aarch64-linux` | not tested |
 | The optional plugins in `pkgs/discourse/plugins` | not tested with 2026.12 |
 | Incoming mail (`mail.incoming`) | not tested |
