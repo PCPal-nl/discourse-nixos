@@ -17,7 +17,9 @@ With flakes:
 
 ```nix
 {
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
   inputs.discourse-nixos.url = "github:PCPal-nl/discourse-nixos";
+  inputs.discourse-nixos.inputs.nixpkgs.follows = "nixpkgs";
 
   outputs = { nixpkgs, discourse-nixos, ... }: {
     nixosConfigurations.forum = nixpkgs.lib.nixosSystem {
