@@ -101,7 +101,7 @@ The other patches from nixpkgs still apply.
 * `mini_racer_single_threaded` is still set to `false`, as in nixpkgs, because of
   [rubyjs/mini_racer#422](https://github.com/rubyjs/mini_racer/issues/422).
 * `pnpm` 12.9 from nixpkgs works, although `package.json` asks for 12.29.
-* 2026.12 has 52 core migrations that 2026.10.4 does not have. They only go forward.
+* 2026.12.0 has 122 migrations that 2026.10.4 does not have: 50 in the core and 72 in the bundled plugins. They only go forward.
 
 ## 9. The module works, but the system does not build
 
@@ -115,6 +115,64 @@ the whole system. VM tests do not build the manual, so they do not catch this. T
 and `tests/system.nix` builds a complete system.
 
 This goes for every module you replace through `disabledModules`: keep its `meta.doc`.
+
+## 10. Themes
+
+We tested five themes and components: Air, Modern Category + Group Boxes, Clickable Topic, Category Banners and Google Fonts. All
+of them kept working, also after a restart. Good to know:
+
+* **Discourse picks the theme version itself.** Theme repositories can have a branch per Discourse release, such as
+  `d-compat/2026.12`. `themes:update` in `preStart` switches to it. Of our five, only Category Banners changed.
+* **That step needs the network.** It fetches the theme repositories while the service starts.
+* **Themes are compiled again on the first visit**, because the new release has a new theme compiler. Right after the upgrade the
+  database still holds fields from the old compiler. That is normal. Do not judge a theme by the database, open a page.
+* A theme that fails shows up as `broken-theme-alert` in the page, or as a row with an `error` in `theme_fields`. We had neither.
+
+We did not test our own colour schemes, translations or uploaded theme images, or anything while logged in.
+
+## 11. A different categories page on new forums
+
+The default for `desktop_category_page_style` changed from `categories_and_latest_topics` to `categories_boxes`. A migration stores
+the old value for existing sites, so your forum should look the same after the upgrade.
+
+"Existing" means created more than an hour ago. A test forum that you create and upgrade right away counts as new, and loses the
+list of latest topics on `/categories`. That looked like a broken theme to us, until we read the migration.
+
+## 12. Going back
+
+We tried both ways, on a nearly empty forum:
+
+* **With the database dump:** `pg_restore`, then start 2026.10.4. Worked.
+* **Without it:** 2026.10.4 also started on the database that 2026.12.0 had migrated, and the pages we opened worked. We would not
+  rely on that. The old code does not know the new schema, and we only looked at a few pages.
+
+So make the dump, and restore it when you go back.
+
+## 13. How much memory the build needs
+
+We built the complete system with 4 cores and a hard limit of 3.3 GiB, without swap. It took 14 minutes and nothing was killed, but
+memory use sat right at the limit. This included the two Rust gems, precompiling the assets and the NixOS manual; what
+`cache.nixos.org` had was downloaded. With 4 GiB it should fit, with less we would not try.
+
+This was not inside the Nix sandbox, and that has a catch. The assets build starts PostgreSQL and Redis in the background and does
+not stop them. In the sandbox they disappear with the build. Without the sandbox (`sandbox = false`) the build is finished but keeps
+waiting, until you stop those two yourself. Until then that Redis listened on all network interfaces, so keep the sandbox on.
+
+## 14. Math formulas do not render
+
+The bundled `discourse-math` plugin creates links to MathJax and KaTeX in its own directory when Discourse starts. In the Nix store
+that directory is read-only. Discourse logs this and carries on:
+
+> Failed to create symlinks for discourse-math assets
+
+The browser then gets a 404 for those files. This is not new: 2026.10.4 logs the same, and it is known in nixpkgs as
+[NixOS/nixpkgs#548985](https://github.com/NixOS/nixpkgs/issues/548985). The files are present in the `discourse_math_bundle` gem, so
+creating the links while building the package looks like the way to fix it. We have not done that yet.
+
+## 15. Messages you can ignore
+
+* `fatal: not a git repository` while starting: Discourse asks git for its own version, and the package is not a git checkout.
+* `Discourse 2026.12.0 - … version unknown` in the page source: same reason. `2026.12.0` is what counts.
 
 ## Making the next update
 
@@ -138,7 +196,8 @@ This goes for every module you replace through `disabledModules`: keep its `meta
    `tokenizers`, and both `dart-…-hash` values if `sass-embedded` changed.
 4. Compare `config/global_settings.yml` with the previous release, for settings that came or went.
 5. Check whether the patches still apply. If one fails, look at why before you delete it.
-6. Run `nix-build tests/system.nix` and `nix-build tests/upgrade.nix`.
+6. Run `nix-build tests/system.nix` and `nix-build tests/upgrade.nix`. Run both: each one catches things the other does not.
+7. Do you use themes? The tests do not cover them. Open your forum after the upgrade and look.
 
 ## Release calendar
 

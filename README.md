@@ -64,21 +64,28 @@ Database migrations only go forward. Going back means restoring a database dump 
 ```
 
 To go back: `systemctl stop discourse`, recreate the database, `pg_restore` the dump, then switch to the old generation.
-NixOS switching back to the previous generation on its own is not enough once the migrations have run.
+We tested the restore: 2026.10.4 worked again afterwards. Do not count on switching back to the previous generation without
+restoring; see [going back](docs/findings.md#12-going-back).
 
 ## What has been tested
 
 | | |
 | --- | --- |
+| A real forum | our own small forum (PostgreSQL 18, 3 GiB of memory, 80 MB database dump) went from 2026.10.4 to 2026.12.0 on 24 December 2026; it was offline for less than four minutes, and came back with no failed units and its themes loading |
 | Upgrade 2026.10.3 (nixpkgs) → 2026.12.0, PostgreSQL 15 | VM test passed (`tests/upgrade.nix`); the switch took about 85 seconds on an empty forum |
-| Upgrade 2026.10.4 → 2026.12.0, PostgreSQL 18, one extra plugin | VM test passed; the switch took about 80 seconds on an empty forum |
-| Complete system, including the NixOS manual | builds (`tests/system.nix`) |
+| Upgrade 2026.10.4 → 2026.12.0, PostgreSQL 18, one extra plugin | VM test passed; the switch took 80 to 100 seconds on an empty forum |
+| The same upgrade in a VM with 3 GiB of memory, themes installed | passed, nothing was killed for lack of memory |
+| Complete system, including the NixOS manual | builds (`tests/system.nix`), also [with 3.3 GiB of memory](docs/findings.md#13-how-much-memory-the-build-needs) |
+| Going back to 2026.10.4 by restoring the database dump | worked on a nearly empty forum |
 | Posts, password login check, settings, uploads and thumbnails (PNG, WebP, GIF), Markdown, backup, restart | part of the tests above |
 | Topic list and a topic page in headless Chromium, on the PostgreSQL 18 setup | rendered, no errors in the console |
-| Custom themes and theme components | five popular ones (Air, Modern Category + Group Boxes, Clickable Topic, Category Banners, Google Fonts) still worked after 2026.10.4 → 2026.12.0 in headless Chromium, not logged in; others not tested |
+| Custom themes and theme components | five popular ones (Air, Modern Category + Group Boxes, Clickable Topic, Category Banners, Google Fonts) still worked after 2026.10.4 → 2026.12.0 in headless Chromium, not logged in; others not tested. [Details](docs/findings.md#10-themes) |
 | `aarch64-linux` | not tested |
 | The optional plugins in `pkgs/discourse/plugins` | not tested with 2026.12 |
 | Incoming mail (`mail.incoming`) | not tested |
+| Math formulas (the bundled `discourse-math` plugin) | **do not work**, as in nixpkgs. [Details](docs/findings.md#14-math-formulas-do-not-render) |
+
+The tests with themes, little memory and a restored database were one-off runs. They are not part of `tests/`.
 
 Run the tests yourself (the upgrade test needs KVM and 4 GiB of memory):
 
